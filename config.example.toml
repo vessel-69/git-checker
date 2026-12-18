@@ -1,0 +1,59 @@
+# ForkWatch configuration
+# Copy to forkwatch.toml (or .github/forkwatch.toml) and edit.
+
+[settings]
+state_db = ".forkwatch/state.db"
+cache_dir = ".forkwatch/cache"
+report_dir = "reports"
+fail_on_severity = "high"       # none|info|low|medium|high|critical; exit 2 at/above
+max_workers = 4
+git_timeout = 300
+scan_branches = "all"           # all|default (used by github targets unless overridden)
+rewrite_event_ttl_days = 7      # keep non-fast-forward events active for this many days
+strict_exact = false            # true = report/exit only on deterministic findings
+allow_partial = false           # true = do not exit 3 when some forks/targets failed
+redact_secrets = true
+# token_env = "FORKWATCH_GITHUB_TOKEN"  # optional; falls back to GITHUB_TOKEN/GH_TOKEN/gh auth
+
+[[targets]]
+id = "org/repo"
+type = "github"
+repo = "org/repo"
+# scan_branches = "all"
+# max_forks = 0                 # 0 = all forks; >0 marks the scan partial if truncated
+ignore_forks = []               # globs on owner/repo, e.g. ["dependabot/*"]
+ignore_paths = []               # globs on repo-relative paths
+# clone_url = "https://github.com/org/repo.git"  # optional override
+# api_base = "https://api.github.com"            # optional (GitHub Enterprise)
+
+# [[targets]]
+# id = "local-work"
+# type = "local"
+# path = "/path/to/repo"
+# baseline = "origin/main"      # compare local branches against this ref
+# branches = ["HEAD"]           # or ["*"] for all local branches
+# range = "HEAD~20..HEAD"       # optional: audit every commit in this exact range
+
+[checks]
+# Extend (not replace) the built-in sensitive path rules.
+# sensitive_paths = [
+#   { pattern = "deploy/**", severity = "high", category = "deploy" },
+# ]
+
+# [notify.github]
+# enabled = true
+# repo = "org/repo"             # defaults to first github target
+# mode = "issue"                # issue (upsert tracker) | comment
+# issue_number = 0              # required for comment; optional existing issue for issue mode
+# title = "Fork Watch findings"
+# labels = ["security"]
+# post_when_clean = true
+# min_severity = "low"
+
+# [notify.webhook]
+# enabled = true
+# url_env = "FORKWATCH_WEBHOOK_URL"
+# format = "auto"               # auto|slack|discord|generic
+# min_severity = "high"
+# only_new = true
+# timeout = 15

@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forkwatch"
+version = "1.0.0"
+description = "Automatic git/GitHub fork and commit-history checker and flagger"
+requires-python = ">=3.11"
+dependencies = ["PyYAML>=6.0"]
+
+[project.scripts]
+forkwatch = "forkwatch.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["forkwatch*"]

@@ -1,0 +1,78 @@
+name: Fork Watch
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Optional target id (blank = all targets in config)"
+        required: false
+        default: ""
+      strict_exact:
+        description: "Only report deterministic findings"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: forkwatch-${{ github.repository }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Restore ForkWatch state (ref snapshots + finding dedupe)
+        uses: actions/cache@v4
+        with:
+          path: .forkwatch
+          key: forkwatch-state-${{ github.repository }}-${{ github.run_id }}
+          restore-keys: |
+            forkwatch-state-${{ github.repository }}-
+
+      - name: Run ForkWatch
+        id: scan
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORKWATCH_GITHUB_TOKEN: ${{ secrets.FORKWATCH_GITHUB_TOKEN }}
+          FORKWATCH_WEBHOOK_URL: ${{ secrets.FORKWATCH_WEBHOOK_URL }}
+          TARGET_INPUT: ${{ inputs.target }}
+          STRICT_EXACT_INPUT: ${{ inputs.strict_exact }}
+        run: |
+          ARGS=()
+          if [ -n "$TARGET_INPUT" ]; then ARGS+=(--target "$TARGET_INPUT"); fi
+          if [ "$STRICT_EXACT_INPUT" = "true" ]; then ARGS+=(--strict-exact); fi
+          python3 -m forkwatch scan --config forkwatch.toml "${ARGS[@]}"
+
+      - name: Publish job summary
+        if: always()
+        run: |
+          if [ -f reports/forkwatch-report.md ]; then
+            head -c 500000 reports/forkwatch-report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forkwatch-report-${{ github.run_id }}
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 30
